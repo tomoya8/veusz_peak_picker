@@ -8,6 +8,14 @@ Veusz Peak Picker は、グラフ上のクリック位置の近くにある最�
 
 Veusz Peak Picker is a Veusz plugin that finds a local maximum or minimum near a click on a graph. It appends the peak's X / Y coordinates to datasets and can mark the detected peak on the graph.
 
+![Peak Picker example with detected Anatase and Rutile peaks marked on the TiO₂ XRD plot](screenshots/peak-picker-example.svg)
+
+*TiO₂ XRD example: detected Anatase and Rutile peak positions are marked on the plot.*
+
+![Peak Picker dialog](screenshots/peak-picker-dialog.png)
+
+*Peak Picker dialog with its default settings.*
+
 ## 使い方 / Usage
 
 `peak_picker.py` は Veusz の Tools プラグインです。**Tools → Analysis → Peak picker** を実行し、入力 X / Y データセットと検索半径を指定してから、グラフ上をクリックしてください。入力 X / Y のプルダウンには、`peak_` で始まらない数値の 1D データセットだけが表示されます。X / Y は同じ長さである必要があります。
