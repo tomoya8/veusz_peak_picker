@@ -26,6 +26,10 @@ The plugin smooths the trace and discards candidates with prominence below three
 
 The smoothing width is an odd number of data points. Use a larger width to smooth out more noise, or a smaller width to preserve narrow peaks. **Auto-calculate smoothing width** is enabled by default. When enabled, the plugin estimates the width from the square root of the number of valid data points in the search interval, then adjusts it to an odd value between 3 and 31 points. The manual width setting is ignored while automatic calculation is enabled.
 
+検索半径は、対数軸の場合も含め、X データの単位で指定します。両隣の点を持たない先頭と末尾のデータ点はピーク候補にしません。入力 X / Y のいずれかが未指定、クリック位置に水平軸座標がない、または検索範囲内に条件を満たすピークがない場合はエラーになります。
+
+The search radius is measured in X data units, including when the X axis is logarithmic. The first and last data points are not considered because they do not have two neighbors. The plugin reports an error if either input dataset is blank, the click has no horizontal-axis coordinate, or no qualifying peak is found within the search radius.
+
 ## 出力データとマーカー / Output data and markers
 
 検出した座標は指定した出力データセットに追加されます。出力 X / Y のプルダウンには、既存の `peak_` で始まる数値の 1D データセットだけが表示されます。名前を手入力した場合、`peak_` で始まらなければ先頭に `peak_` を付けて解釈します。既存データセットを選ぶと、そこへ追記します。出力 X / Y の両方を空欄にした場合は、ダイアログ内で最初に Apply を押したときに、既存名と重ならないデータセットの組を作成します。同じダイアログで続けて Apply を押すと、その組に追記します。ダイアログを閉じて開き直すと、新しい組を作成します。
@@ -69,7 +73,3 @@ Copyright (C) 2026 Tomoya Konishi
 このプロジェクトは GNU General Public License version 2 またはそれ以降のバージョン（GPL-2.0-or-later）の条件で配布します。ライセンス情報は [`LICENSE`](LICENSE) を参照してください。
 
 This project is distributed under the GNU General Public License, version 2 or (at your option) any later version (GPL-2.0-or-later). See [`LICENSE`](LICENSE) for the license notice.
-
-検索半径は、対数軸の場合も含め、X データの単位で指定します。両隣の点を持たない先頭と末尾のデータ点はピーク候補にしません。入力 X / Y のいずれかが未指定、クリック位置に水平軸座標がない、または検索範囲内に条件を満たすピークがない場合はエラーになります。
-
-The search radius is measured in X data units, including when the X axis is logarithmic. The first and last data points are not considered because they do not have two neighbors. The plugin reports an error if either input dataset is blank, the click has no horizontal-axis coordinate, or no qualifying peak is found within the search radius.
