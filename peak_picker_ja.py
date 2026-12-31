@@ -52,6 +52,7 @@ class _FilteredDatasetField(field.Field):
             combo.setEditText(current_text)
             combo.blockSignals(False)
 
+        combo._peak_picker_field_name = self.name
         update_items()
         doc.signalModified.connect(update_items)
 
@@ -84,6 +85,8 @@ class PeakPicker(toolsplugin.ToolsPlugin):
         "波形を平滑化し、ノイズによる候補を除外します。"
         "平滑化幅は手動で指定するか、自動計算できます。"
         "検出座標は出力データセットに追加されます。\n"
+        "出力データセット名は\u00a0peak_\u00a0で始まります（未入力でも自動付与）。\n"
+        "出力 X\u00a0/\u00a0Y を両方空欄にすると新規作成し、既存データセットを選ぶと追記します。\n"
         "Copyright\u00a0(C)\u00a02026\u00a0Tomoya\u00a0Konishi."
     )
 
@@ -93,10 +96,10 @@ class PeakPicker(toolsplugin.ToolsPlugin):
             _FilteredDatasetField("x_dataset", "入力 X データセット", show_peak_names=False),
             _FilteredDatasetField("y_dataset", "入力 Y データセット", show_peak_names=False),
             _FilteredDatasetField(
-                "output_x", "出力 X データセット", show_peak_names=True
+                "output_x", "出力Xデータセット (peak_[任意名]_x)", show_peak_names=True
             ),
             _FilteredDatasetField(
-                "output_y", "出力 Y データセット", show_peak_names=True
+                "output_y", "出力Yデータセット (peak_[任意名]_y)", show_peak_names=True
             ),
             field.FieldFloat(
                 "marker_offset_percent",
@@ -250,6 +253,18 @@ class PeakPicker(toolsplugin.ToolsPlugin):
         return "%s_%d" % (base, suffix)
 
     @staticmethod
+    def _unused_output_pair(existing):
+        """X / Y の末尾形式を保って、未使用の出力名を返す。"""
+        number = 1
+        while True:
+            base = "peak" if number == 1 else "peak_%d" % number
+            output_x = base + "_x"
+            output_y = base + "_y"
+            if output_x not in existing and output_y not in existing:
+                return output_x, output_y
+            number += 1
+
+    @staticmethod
     def _unused_marker(graph):
         # Use Veusz's own marker list so the chosen value is valid in the
         # installed version. Skip "none" because it would hide peak points.
@@ -337,6 +352,10 @@ class PeakPicker(toolsplugin.ToolsPlugin):
                     delattr(target, "_peak_picker_output_state")
                 except AttributeError:
                     pass
+                try:
+                    delattr(target, "_peak_picker_output_auto")
+                except AttributeError:
+                    pass
 
             dialog.finished.connect(clear_output_state)
             dialog._peak_picker_cleanup_connected = True
@@ -344,7 +363,8 @@ class PeakPicker(toolsplugin.ToolsPlugin):
 
     @staticmethod
     def _find_peak_index(x, y, clicked_x, radius, auto_smooth_width,
-                         requested_smooth_points, polarity):
+                         requested_smooth_points, polarity,
+                         on_smoothing_width=None):
         """検索範囲内で最も近い顕著なピークのインデックスを返す。"""
         if x.ndim != 1 or y.ndim != 1 or x.size != y.size:
             raise toolsplugin.ToolsPluginException(
@@ -369,6 +389,8 @@ class PeakPicker(toolsplugin.ToolsPlugin):
         if smooth_points % 2 == 0:
             smooth_points += 1
         smooth_points = min(smooth_points, x.size if x.size % 2 else x.size - 1)
+        if auto_smooth_width and on_smoothing_width is not None:
+            on_smoothing_width(smooth_points)
 
         half_window = smooth_points // 2
         offsets = np.arange(-half_window, half_window + 1, dtype=float)
@@ -445,44 +467,93 @@ class PeakPicker(toolsplugin.ToolsPlugin):
         ]
 
     @staticmethod
+    def _update_smoothing_width_control(plugin_dialog, smooth_points):
+        """自動計算した平滑化幅をダイアログの数値欄に表示する。"""
+        if plugin_dialog is None:
+            return
+        from veusz import qtall as qt
+
+        control = plugin_dialog.findChild(qt.QSpinBox)
+        if control is not None:
+            control.setValue(smooth_points)
+
+    @staticmethod
     def _resolve_output_pair(ifc, fields, plugin_dialog):
         """出力データセット名と自動作成の有無を決める。"""
-        existing = set(ifc.GetDatasets())
-        output_x = fields["output_x"].strip()
-        output_y = fields["output_y"].strip()
-        if bool(output_x) != bool(output_y):
-            raise toolsplugin.ToolsPluginException(
-                "出力 X / Y の両方に名前を入力するか、両方を空欄にしてください。"
+        requested_x = fields["output_x"].strip()
+        requested_y = fields["output_y"].strip()
+        output_x, output_y, existing = (
+            PeakPicker._validate_output_dataset_names(
+                ifc.document,
+                fields["output_x"],
+                fields["output_y"],
             )
-        if output_x and output_y:
-            if not output_x.startswith("peak_"):
-                output_x = "peak_" + output_x
-            if not output_y.startswith("peak_"):
-                output_y = "peak_" + output_y
+        )
+        output_x, output_y, auto_output = PeakPicker._resolve_dialog_output_pair(
+            ifc.document, plugin_dialog, existing, output_x, output_y
+        )
+        has_existing_pair = PeakPicker._validate_resolved_output_pair(
+            plugin_dialog, output_x, output_y, existing
+        )
+        if has_existing_pair is None:
+            return None
+        if (output_x, output_y) != (requested_x, requested_y):
+            if not PeakPicker._confirm_output_pair(
+                plugin_dialog, output_x, output_y
+            ):
+                return None
+            if auto_output and plugin_dialog is not None:
+                plugin_dialog._peak_picker_output_state = (
+                    ifc.document,
+                    output_x,
+                    output_y,
+                )
+                plugin_dialog._peak_picker_output_auto = True
+        return output_x, output_y, auto_output, has_existing_pair
 
+    @staticmethod
+    def _resolve_dialog_output_pair(document, plugin_dialog, existing,
+                                    output_x, output_y):
+        """このダイアログの出力名を再利用するか、新しく割り当てる。"""
         auto_output = not output_x and not output_y
+        dialog_state = (
+            getattr(plugin_dialog, "_peak_picker_output_state", None)
+            if plugin_dialog is not None
+            else None
+        )
         if auto_output:
-            dialog_state = (
-                getattr(plugin_dialog, "_peak_picker_output_state", None)
-                if plugin_dialog is not None
-                else None
-            )
             if (
                 dialog_state is not None
-                and dialog_state[0] is ifc.document
+                and dialog_state[0] is document
                 and all(name in existing for name in dialog_state[1:])
             ):
                 output_x, output_y = dialog_state[1:]
             else:
-                output_x = PeakPicker._unused_name(existing, "peak_x")
-                output_y = PeakPicker._unused_name(
-                    existing | {output_x}, "peak_y"
-                )
-        elif output_x == output_y:
-            raise toolsplugin.ToolsPluginException(
-                "出力 X / Y データセットには異なる名前を指定してください。"
+                output_x, output_y = PeakPicker._unused_output_pair(existing)
+        else:
+            auto_output = bool(
+                dialog_state is not None
+                and dialog_state[0] is document
+                and dialog_state[1:] == (output_x, output_y)
+                and getattr(plugin_dialog, "_peak_picker_output_auto", False)
             )
+        return output_x, output_y, auto_output
 
+    @staticmethod
+    def _validate_resolved_output_pair(plugin_dialog, output_x, output_y,
+                                       existing):
+        """X / Yのstemと既存データセットの組を検証する。"""
+        if output_x[:-2] != output_y[:-2]:
+            from veusz import qtall as qt
+
+            qt.QMessageBox.critical(
+                plugin_dialog,
+                "出力データセット名の不一致",
+                "出力X / Yデータセット名は、末尾の _x / _y を除いた部分を"
+                "一致させてください。\nX: %s\nY: %s"
+                % (output_x, output_y),
+            )
+            return None
         has_peak_x = output_x in existing
         has_peak_y = output_y in existing
         if has_peak_x != has_peak_y:
@@ -490,7 +561,63 @@ class PeakPicker(toolsplugin.ToolsPlugin):
                 "出力データセットの片方だけが存在します。新しい名前の組を使うか、"
                 "既存の X / Y データセットを両方指定してください。"
             )
-        return output_x, output_y, auto_output, has_peak_x
+        return has_peak_x
+
+    @staticmethod
+    def _validate_output_dataset_names(document, output_x, output_y):
+        """出力データセット名を正規化して組を検証する。"""
+        existing = set(document.data)
+        output_x = output_x.strip()
+        output_y = output_y.strip()
+        if not output_x and not output_y:
+            return output_x, output_y, existing
+
+        def normalize(name, axis_suffix):
+            if not name.startswith("peak_"):
+                name = "peak_" + name
+            if name.endswith(("_x", "_y")):
+                name = name[:-2]
+            return name + axis_suffix
+
+        if output_x:
+            output_x = normalize(output_x, "_x")
+        if output_y:
+            output_y = normalize(output_y, "_y")
+        if not output_x:
+            output_x = output_y[:-2] + "_x"
+        if not output_y:
+            output_y = output_x[:-2] + "_y"
+
+        return output_x, output_y, existing
+
+    @staticmethod
+    def _confirm_output_pair(plugin_dialog, output_x, output_y):
+        """補正後の出力名に変更する前に確認する。"""
+        from veusz import qtall as qt
+
+        button_enum = getattr(
+            qt.QMessageBox, "StandardButton", qt.QMessageBox
+        )
+        yes_button = button_enum.Yes
+        no_button = button_enum.No
+        answer = qt.QMessageBox.question(
+            plugin_dialog,
+            "出力データセット名の確認",
+            "次の出力X / Yデータセット名を使用しますか？\nX: %s\nY: %s"
+            % (output_x, output_y),
+            yes_button | no_button,
+            no_button,
+        )
+        if answer != yes_button:
+            return False
+        if plugin_dialog is not None:
+            for combo in plugin_dialog.findChildren(qt.QComboBox):
+                field_name = getattr(combo, "_peak_picker_field_name", None)
+                if field_name == "output_x":
+                    combo.setEditText(output_x)
+                elif field_name == "output_y":
+                    combo.setEditText(output_y)
+        return True
 
     @staticmethod
     def _append_output_point(ifc, output_x, output_y, has_existing_pair,
@@ -583,6 +710,12 @@ class PeakPicker(toolsplugin.ToolsPlugin):
         if radius < 0:
             raise toolsplugin.ToolsPluginException("検索半径は 0 以上にしてください。")
 
+        plugin_dialog = self._active_plugin_dialog()
+        output_pair = self._resolve_output_pair(ifc, fields, plugin_dialog)
+        if output_pair is None:
+            return
+        output_x, output_y, auto_output, has_existing_pair = output_pair
+
         # GetClick is part of Veusz's embedded interface, not the
         # CommandInterface supplied to Tools plugins. Use the active GUI
         # window's plot view, which implements the same click-to-axis mapping.
@@ -665,6 +798,9 @@ class PeakPicker(toolsplugin.ToolsPlugin):
             fields["auto_smooth_width"],
             fields["smooth_points"],
             fields["polarity"],
+            lambda width: self._update_smoothing_width_control(
+                plugin_dialog, width
+            ),
         )
 
         axis_node = ifc.Root.fromPath(clicked_axis_path)
@@ -672,11 +808,6 @@ class PeakPicker(toolsplugin.ToolsPlugin):
         if graph.widgettype != "graph":
             raise toolsplugin.ToolsPluginException("クリックされたグラフを特定できません。")
 
-        auto_output = not fields["output_x"].strip() and not fields["output_y"].strip()
-        plugin_dialog = self._active_plugin_dialog() if auto_output else None
-        output_x, output_y, auto_output, has_existing_pair = (
-            self._resolve_output_pair(ifc, fields, plugin_dialog)
-        )
         peak_x, peak_y = self._append_output_point(
             ifc,
             output_x,
@@ -701,7 +832,7 @@ class PeakPicker(toolsplugin.ToolsPlugin):
             (output_x, output_y),
             auto_output,
         )
-        if auto_output and plugin_dialog is not None:
+        if plugin_dialog is not None and auto_output:
             # Store state on the live Qt dialog: Veusz may construct a fresh
             # ToolsPlugin instance for every Apply click.
             plugin_dialog._peak_picker_output_state = (
@@ -709,6 +840,13 @@ class PeakPicker(toolsplugin.ToolsPlugin):
                 output_x,
                 output_y,
             )
+            plugin_dialog._peak_picker_output_auto = True
+        elif plugin_dialog is not None:
+            for attr in ("_peak_picker_output_state", "_peak_picker_output_auto"):
+                try:
+                    delattr(plugin_dialog, attr)
+                except AttributeError:
+                    pass
 
         if marker_settings is not None:
             self._add_marker_plotter(
