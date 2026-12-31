@@ -1,6 +1,6 @@
 # Veusz Peak Picker
 
-**バージョン / Version: 0.1.0**
+**バージョン / Version: 1.0.0**
 
 ## 概要 / Overview
 
