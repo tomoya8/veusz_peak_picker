@@ -20,9 +20,9 @@ Veusz Peak Picker is a Veusz plugin that finds a local maximum or minimum near a
 
 ## 使い方 / Usage
 
-`peak_picker.py` は Veusz の Tools プラグインです。**Tools → Analysis → Peak picker** を実行し、入力 X / Y データセットと検索半径を指定してから、グラフ上をクリックしてください。入力 X / Y のプルダウンには、`peak_` で始まらない数値の 1D データセットだけが表示されます。X / Y は同じ長さである必要があります。
+`peak_picker.py` は Veusz の Tools プラグインです。**Tools → Analysis → Peak picker** を実行し、入力 X / Y データセットと検索半径を指定して **Apply** を押してから、グラフ上のピークを続けてクリックしてください。終了するには描画領域内のグラフ外をクリックします。連続選択中はダイアログの設定を変更できません。入力 X / Y のプルダウンには、`peak_` で始まらない数値の 1D データセットだけが表示されます。X / Y は同じ長さである必要があります。
 
-`peak_picker.py` is a Veusz Tools plugin. Choose **Tools → Analysis → Peak picker**, select the input X and Y datasets, set the search radius, and click the graph. The input X and Y dropdowns list only numeric 1D datasets whose names do not start with `peak_`. X and Y must have the same length.
+`peak_picker.py` is a Veusz Tools plugin. Choose **Tools → Analysis → Peak picker**, select the input X and Y datasets, set the search radius, and press **Apply**. Click peaks on the graph repeatedly, then click outside the graph within the plot area to finish. Dialog settings cannot be changed during selection. The input X and Y dropdowns list only numeric 1D datasets whose names do not start with `peak_`. X and Y must have the same length.
 
 Peak Picker のダイアログが開いている間は、二重起動を防ぐため **Peak picker** メニューが無効になります。ダイアログを閉じると、メニューは再び有効になります。
 
@@ -36,9 +36,9 @@ The plugin smooths the trace and discards candidates with prominence below three
 
 The smoothing width is an odd number of data points. Use a larger width to smooth out more noise, or a smaller width to preserve narrow peaks. **Auto-calculate smoothing width** is enabled by default. When enabled, the plugin estimates the width from the square root of the number of valid data points in the search interval, then adjusts it to an odd value between 3 and 31 points. The manual width setting is ignored while automatic calculation is enabled.
 
-検索半径は、対数軸の場合も含め、X データの単位で指定します。両隣の点を持たない先頭と末尾のデータ点はピーク候補にしません。入力 X / Y のいずれかが未指定、クリック位置に水平軸座標がない、または検索範囲内に条件を満たすピークがない場合はエラーになります。
+検索半径は、対数軸の場合も含め、X データの単位で指定します。両隣の点を持たない先頭と末尾のデータ点はピーク候補にしません。入力 X / Y のいずれかが未指定または存在しない場合は、選択を開始せずにエラーを表示します。クリック位置に水平軸座標がない場合や検索範囲内に条件を満たすピークがない場合は警告を表示し、その後も選択を続けられます。
 
-The search radius is measured in X data units, including when the X axis is logarithmic. The first and last data points are not considered because they do not have two neighbors. The plugin reports an error if either input dataset is blank, the click has no horizontal-axis coordinate, or no qualifying peak is found within the search radius.
+The search radius is measured in X data units, including when the X axis is logarithmic. The first and last data points are not considered because they do not have two neighbors. The plugin reports an error before selection starts if either input dataset is blank or does not exist. If the click has no horizontal-axis coordinate or no qualifying peak is found within the search radius, a warning appears and selection continues.
 
 ## 出力データとマーカー / Output data and markers
 
@@ -58,6 +58,10 @@ If the graph you clicked does not already contain a marker plotter that uses the
 
 Choose **Tools → Analysis → Undo last picked peak** to remove the most recently added point from both datasets in the most recent output pair. Undoing the final point leaves the output datasets and marker plotter in place.
 
+Veusz の通常の Undo では、1 回の **Apply** 中に行った追加・削除がまとめて取り消されます。
+
+Veusz's standard Undo reverts all additions and removals from one **Apply** together.
+
 ## インストールと動作確認 / Installation and verification
 
 ### 日本語
@@ -66,8 +70,8 @@ Choose **Tools → Analysis → Undo last picked peak** to remove the most recen
 2. Veusz の **Preferences → Plugins** を開き、**Tools plugins** に使いたいファイルのパスを追加します。
 3. プラグイン一覧に反映されない場合は Veusz を再起動します。メニューに **Tools → Analysis → Peak picker** が表示されれば登録できています。
 4. 数値の 1D X / Y データセット（同じ長さ）を読み込み、XY プロッターでグラフに表示します。
-5. **Tools → Analysis → Peak picker** を開き、入力 X / Y と必須のピーク名 `NAME` を指定してから、グラフ上で検出したいピークの近くをクリックして **Apply** を押します。
-6. データセット一覧に `peak_NAME_x` / `peak_NAME_y` が作成され、クリックしたグラフにマーカーが表示されることを確認します。続けて Apply すると同じ出力データセットに点が追加されます。
+5. **Tools → Analysis → Peak picker** を開き、入力 X / Y と必須のピーク名 `NAME` を指定して **Apply** を押します。グラフ上で検出したいピークの近くを続けてクリックし、最後に描画領域内のグラフ外をクリックします。
+6. データセット一覧に `peak_NAME_x` / `peak_NAME_y` が作成され、クリックしたグラフにマーカーが表示されることを確認します。
 7. **Tools → Analysis → Undo last picked peak** で最後の点を取り消せます。出力データセットとマーカー用プロッターは残ります。
 
 ### English
@@ -76,8 +80,8 @@ Choose **Tools → Analysis → Undo last picked peak** to remove the most recen
 2. In Veusz, open **Preferences → Plugins** and add the path to the file you want to use under **Tools plugins**.
 3. If it does not appear in the plugin list, restart Veusz. Registration is complete when **Tools → Analysis → Peak picker** appears in the menu.
 4. Load numeric 1D X and Y datasets of equal length, then display them in a graph with an XY plotter.
-5. Open **Tools → Analysis → Peak picker**, select the input X and Y datasets, and enter the required peak name `NAME`. Click near a peak in the graph and press **Apply**.
-6. Confirm that `peak_NAME_x` and `peak_NAME_y` appear in the dataset list and that a marker appears on the clicked graph. Further Apply clicks append points to the same output datasets.
+5. Open **Tools → Analysis → Peak picker**, select the input X and Y datasets, enter the required peak name `NAME`, and press **Apply**. Click near each peak, then click outside the graph within the plot area to finish.
+6. Confirm that `peak_NAME_x` and `peak_NAME_y` appear in the dataset list and that markers appear on the clicked graph.
 7. Choose **Tools → Analysis → Undo last picked peak** to remove the last point. The output datasets and marker plotter remain.
 
 ## ライセンス / License

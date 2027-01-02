@@ -109,11 +109,13 @@ class PeakPicker(toolsplugin.ToolsPlugin):
         "Find the closest local maximum or minimum to the click within the "
         "search radius.\n"
         "Smoothing reduces noise.\n"
-        "Enter a required peak name using only letters, numbers, and "
-        "underscores.\n"
-        "Select an existing peak name to add coordinates to "
-        "peak_[name]_x and peak_[name]_y.\n"
-        "Pick the same registered peak again to remove it."
+        "Enter a new or existing peak name using only letters, numbers, "
+        "and underscores. A peak name is required.\n"
+        "The name corresponds to peak_[name]_x and peak_[name]_y. "
+        "Selecting an existing name adds coordinates to those datasets.\n"
+        "Pick the same registered peak again to remove it.\n"
+        "After Apply, click peaks repeatedly; click outside the graph "
+        "in the plot area to finish."
     )
 
     def __init__(self):
@@ -608,13 +610,19 @@ class PeakPicker(toolsplugin.ToolsPlugin):
             raise toolsplugin.ToolsPluginException(
                 "Select both input X and Y datasets before picking a peak."
             )
+        missing = [name for name in (x_dataset, y_dataset)
+                   if name not in ifc.document.data]
+        if missing:
+            raise toolsplugin.ToolsPluginException(
+                "Input dataset does not exist: %s." % ", ".join(missing)
+            )
 
         radius = float(fields["radius"])
         if radius < 0:
             raise toolsplugin.ToolsPluginException("Search radius must be zero or greater.")
 
         plugin_dialog = self._active_plugin_dialog()
-        output_x, output_y, has_existing_pair = self._resolve_output_pair(ifc, fields)
+        output_x, output_y, _ = self._resolve_output_pair(ifc, fields)
 
         # GetClick is part of Veusz's embedded interface, not the
         # CommandInterface supplied to Tools plugins. Use the active GUI
@@ -631,13 +639,60 @@ class PeakPicker(toolsplugin.ToolsPlugin):
                 "Could not find the open Veusz window for this document."
             )
 
+        from veusz import widgets
+
         plot_window = windows[-1].plot
-        clicked_axes = plot_window.getClick()
+        if plugin_dialog is not None:
+            plugin_dialog.setEnabled(False)
+        try:
+            while True:
+                clicked_axes = plot_window.getClick()
+                position = plot_window.grabpos
+                scale = plot_window.painthelper.cgscale
+                graph = plot_window.painthelper.pointInWidgetBounds(
+                    position.x() / scale, position.y() / scale, widgets.Graph
+                )
+                if graph is None:
+                    break
+                try:
+                    self._apply_click(
+                        ifc, fields, plot_window, graph, clicked_axes, plugin_dialog,
+                        output_x, output_y, x_dataset, y_dataset, radius,
+                    )
+                except toolsplugin.ToolsPluginException as exc:
+                    from veusz import qtall as qt
+
+                    qt.QMessageBox.warning(plugin_dialog, "Peak picker", str(exc))
+                    continue
+                # The outer tools operation suspends updates until it finishes.
+                # Release it briefly so each picked marker can be rendered.
+                ifc.document.enableUpdates()
+                ifc.document.suspendUpdates()
+        finally:
+            if plugin_dialog is not None:
+                plugin_dialog.setEnabled(True)
+
+    def _apply_click(self, ifc, fields, plot_window, graph, clicked_axes,
+                     plugin_dialog, output_x, output_y, x_dataset, y_dataset,
+                     radius):
         axes_at_click = (
             plot_window.axesForPoint(plot_window.winpos)
             if plot_window.winpos is not None
             else {}
         )
+
+        if plot_window.painthelper.cgscale != 1:
+            from veusz import widgets
+
+            clicked_axes = [
+                (axis.path, axes_at_click[axis])
+                for plotter in graph.children
+                if isinstance(plotter, widgets.GenericPlotter)
+                for axis in graph.getAxes(
+                    (plotter.settings.xAxis, plotter.settings.yAxis)
+                )
+                if axis in axes_at_click
+            ]
 
         # Some zoomed or secondary-axis views do not return all axes through
         # getClick(). Re-evaluate the recorded mouse position in plot coords.
@@ -708,6 +763,9 @@ class PeakPicker(toolsplugin.ToolsPlugin):
         if graph.widgettype != "graph":
             raise toolsplugin.ToolsPluginException("Could not identify the graph that was clicked.")
 
+        has_existing_pair = self._validate_resolved_output_pair(
+            output_x, output_y, ifc.document.data
+        )
         peak_x, peak_y, removed = self._toggle_output_point(
             ifc,
             output_x,
