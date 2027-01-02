@@ -114,7 +114,8 @@ class PeakPicker(toolsplugin.ToolsPlugin):
         "added to an existing pair.\n"
         "After Apply, click peaks repeatedly. Pick a registered peak "
         "again to remove it.\n"
-        "To finish, click outside the graph within the plot area."
+        "To finish, click outside the graph within the plot area.\n"
+        "Copyright\u00a0(C)\u00a02026\u00a0Tomoya\u00a0Konishi."
     )
 
     def __init__(self):

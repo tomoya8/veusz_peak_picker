@@ -113,7 +113,8 @@ class PeakPicker(toolsplugin.ToolsPlugin):
         "既存の名前には座標を追加します。\n"
         "Apply\u00a0後、ピークを続けてクリックできます。"
         "登録済みのピークを再度指定すると削除します。\n"
-        "終了するには、描画領域内のグラフ外をクリックします。"
+        "終了するには、描画領域内のグラフ外をクリックします。\n"
+        "Copyright\u00a0(C)\u00a02026\u00a0Tomoya\u00a0Konishi."
     )
 
     def __init__(self):
