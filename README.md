@@ -42,9 +42,13 @@ The search radius is measured in X data units, including when the X axis is loga
 
 ## 出力データとマーカー / Output data and markers
 
-検出した座標は指定した出力データセットに追加されます。出力欄には X / Y 別々ではなく、必須の `NAME` のみを指定します。`NAME` に使えるのは英数字とアンダースコア (`_`) のみです。それ以外の文字を含む場合や空欄の場合はエラーを表示して処理を中止します。出力データセット名は `peak_NAME_x` と `peak_NAME_y` になり、既存の対応するデータセットを選ぶとそこへ追記します。プルダウンには、既存の数値 1D データセットの組に対応する `NAME` が表示されます。
+検出した座標は指定した出力データセットに追加されます。出力欄には X / Y 別々ではなく、必須の `NAME` のみを指定します。`NAME` に使えるのは英数字とアンダースコア (`_`) のみです。それ以外の文字を含む場合や空欄の場合はエラーを表示して処理を中止します。出力データセット名は `peak_NAME_x` と `peak_NAME_y` になり、既存の対応するデータセットを選ぶとそこへ追加します。プルダウンには、既存の数値 1D データセットの組に対応する `NAME` が表示されます。
 
-The detected coordinates are appended to the selected output datasets. Enter a required `NAME` in the output field; it may contain only letters, numbers, and underscores (`_`). A blank name or other characters cause an error and stop processing. The plugin uses `peak_NAME_x` and `peak_NAME_y`. The dropdown lists `NAME` values for existing pairs of numeric 1D datasets. Selecting an existing name appends coordinates to that pair.
+The detected coordinates are appended to the selected output datasets. Enter a required `NAME` in the output field; it may contain only letters, numbers, and underscores (`_`). A blank name or other characters cause an error and stop processing. The plugin uses `peak_NAME_x` and `peak_NAME_y`. The dropdown lists `NAME` values for existing pairs of numeric 1D datasets. Selecting an existing name adds coordinates to that pair.
+
+登録済みのピークを削除するには、同じピーク名と入力データ・検出設定を選び、そのピークをもう一度指定します。検出された X / Y 座標が完全に一致する点は、重複分を含めて両方の出力データセットから削除されます。最後の点を削除してもデータセットとマーカープロッターは残ります。別のピーク名のデータには影響しません。
+
+To remove a registered peak, select the same peak name, input data, and detection settings, then pick that peak again. All points with exactly matching X and Y coordinates are removed from both output datasets, including duplicates. The datasets and marker plotter remain when the final point is removed. Other peak names are unaffected.
 
 指定された出力データセットを参照するマーカー用プロッターがクリックしたグラフにない場合、自動色のマーカー専用 XY プロッターを追加します。プロッター名は `xy_` に出力 Y データセット名を続けた名前（例: `xy_peak_y`）になり、同名がある場合は末尾に番号を付けます。**Key text** には `NAME` のアンダースコアをスペースに置き換えた文字列を設定します。マーカー形状は、そのグラフの既存 XY プロッターで使われていない形状から選びます。新しく作成するマーカー用プロッターの Y data には、ピーク先端から表示中の Y 軸範囲の 5% 分だけオフセットを加えます。**Marker offset (% of Y-axis range)** で割合を変更でき、日本語版でピークの向きを「下向き」にしたときは反対向きにオフセットします。この設定は新しいマーカー用プロッターにのみ適用され、既存のプロッターには反映されません。
 

@@ -111,7 +111,9 @@ class PeakPicker(toolsplugin.ToolsPlugin):
         "Smoothing reduces noise.\n"
         "Enter a required peak name using only letters, numbers, and "
         "underscores.\n"
-        "Coordinates are appended to peak_[name]_x and peak_[name]_y."
+        "Select an existing peak name to add coordinates to "
+        "peak_[name]_x and peak_[name]_y. "
+        "Pick the same registered peak again to remove it."
     )
 
     def __init__(self):
@@ -516,9 +518,9 @@ class PeakPicker(toolsplugin.ToolsPlugin):
         return output_x, output_y, existing
 
     @staticmethod
-    def _append_output_point(ifc, output_x, output_y, has_existing_pair,
+    def _toggle_output_point(ifc, output_x, output_y, has_existing_pair,
                              peak_x_value, peak_y_value):
-        """Return updated output arrays after appending one coordinate."""
+        """Return updated output arrays and whether the coordinate was removed."""
         if has_existing_pair:
             old_x = np.asarray(ifc.GetData(output_x)[0], dtype=float)
             old_y = np.asarray(ifc.GetData(output_y)[0], dtype=float)
@@ -526,13 +528,18 @@ class PeakPicker(toolsplugin.ToolsPlugin):
                 raise toolsplugin.ToolsPluginException(
                     "Output X and Y datasets must be 1D datasets with equal lengths."
                 )
+            matches = (old_x == peak_x_value) & (old_y == peak_y_value)
+            if np.any(matches):
+                return old_x[~matches], old_y[~matches], True
             return (
                 np.append(old_x, peak_x_value),
                 np.append(old_y, peak_y_value),
+                False,
             )
         return (
             np.asarray([peak_x_value]),
             np.asarray([peak_y_value]),
+            False,
         )
 
     @staticmethod
@@ -701,7 +708,7 @@ class PeakPicker(toolsplugin.ToolsPlugin):
         if graph.widgettype != "graph":
             raise toolsplugin.ToolsPluginException("Could not identify the graph that was clicked.")
 
-        peak_x, peak_y = self._append_output_point(
+        peak_x, peak_y, removed = self._toggle_output_point(
             ifc,
             output_x,
             output_y,
@@ -709,19 +716,22 @@ class PeakPicker(toolsplugin.ToolsPlugin):
             x[peak_index],
             y[peak_index],
         )
-        marker_settings = self._prepare_marker_plotter(
-            graph,
-            axes_at_click,
-            clicked_y_axis_path,
-            output_x,
-            output_y,
-            fields["polarity"],
-            float(fields.get("marker_offset_percent", 5.0)),
-        )
+        marker_settings = None
+        if not removed:
+            marker_settings = self._prepare_marker_plotter(
+                graph,
+                axes_at_click,
+                clicked_y_axis_path,
+                output_x,
+                output_y,
+                fields["polarity"],
+                float(fields.get("marker_offset_percent", 5.0)),
+            )
 
         ifc.SetData(output_x, peak_x)
         ifc.SetData(output_y, peak_y)
-        ifc.document._peak_picker_output_state = (output_x, output_y)
+        if not removed:
+            ifc.document._peak_picker_output_state = (output_x, output_y)
 
         if marker_settings is not None:
             self._add_marker_plotter(

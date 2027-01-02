@@ -99,18 +99,20 @@ class _FilteredDatasetField(field.Field):
 
 
 class PeakPicker(toolsplugin.ToolsPlugin):
-    """クリック位置に近い局所最大値または最小値を検出する。"""
+    """クリック位置に近い極大値または極小値を検出する。"""
 
     menu = ("Analysis", "ピークピッカー")
     name = "近傍ピークを検出 (v%s)" % __version__
     author = ""
     description_short = "クリック付近のピークを検出します"
     description_full = (
-        "検索半径内で、クリック位置に最も近い局所最大値または最小値を"
+        "検索半径内で、クリック位置に最も近い極大値または極小値を"
         "検出します。\n"
         "ノイズを抑えるため、波形を平滑化します。\n"
         "ピーク名は必須です。英数字とアンダースコア\u00a0(_)\u00a0のみ使用できます。\n"
-        "座標は\u00a0peak_[名前]_x\u00a0と\u00a0peak_[名前]_y\u00a0に追記します。"
+        "既存のピーク名を選ぶと、座標を\u00a0peak_[名前]_x\u00a0と"
+        "\u00a0peak_[名前]_y\u00a0に追加します。"
+        "登録済みの同じピークを再度指定すると削除します。"
     )
 
     def __init__(self):
@@ -515,9 +517,9 @@ class PeakPicker(toolsplugin.ToolsPlugin):
         return output_x, output_y, existing
 
     @staticmethod
-    def _append_output_point(ifc, output_x, output_y, has_existing_pair,
+    def _toggle_output_point(ifc, output_x, output_y, has_existing_pair,
                              peak_x_value, peak_y_value):
-        """座標を追加した出力配列を返す。"""
+        """座標を追加または削除した出力配列と削除の有無を返す。"""
         if has_existing_pair:
             old_x = np.asarray(ifc.GetData(output_x)[0], dtype=float)
             old_y = np.asarray(ifc.GetData(output_y)[0], dtype=float)
@@ -525,13 +527,18 @@ class PeakPicker(toolsplugin.ToolsPlugin):
                 raise toolsplugin.ToolsPluginException(
                     "出力 X / Y データセットは 1D で、同じ長さである必要があります。"
                 )
+            matches = (old_x == peak_x_value) & (old_y == peak_y_value)
+            if np.any(matches):
+                return old_x[~matches], old_y[~matches], True
             return (
                 np.append(old_x, peak_x_value),
                 np.append(old_y, peak_y_value),
+                False,
             )
         return (
             np.asarray([peak_x_value]),
             np.asarray([peak_y_value]),
+            False,
         )
 
     @staticmethod
@@ -702,7 +709,7 @@ class PeakPicker(toolsplugin.ToolsPlugin):
         if graph.widgettype != "graph":
             raise toolsplugin.ToolsPluginException("クリックされたグラフを特定できません。")
 
-        peak_x, peak_y = self._append_output_point(
+        peak_x, peak_y, removed = self._toggle_output_point(
             ifc,
             output_x,
             output_y,
@@ -710,19 +717,22 @@ class PeakPicker(toolsplugin.ToolsPlugin):
             x[peak_index],
             y[peak_index],
         )
-        marker_settings = self._prepare_marker_plotter(
-            graph,
-            axes_at_click,
-            clicked_y_axis_path,
-            output_x,
-            output_y,
-            fields["polarity"],
-            float(fields.get("marker_offset_percent", 5.0)),
-        )
+        marker_settings = None
+        if not removed:
+            marker_settings = self._prepare_marker_plotter(
+                graph,
+                axes_at_click,
+                clicked_y_axis_path,
+                output_x,
+                output_y,
+                fields["polarity"],
+                float(fields.get("marker_offset_percent", 5.0)),
+            )
 
         ifc.SetData(output_x, peak_x)
         ifc.SetData(output_y, peak_y)
-        ifc.document._peak_picker_output_state = (output_x, output_y)
+        if not removed:
+            ifc.document._peak_picker_output_state = (output_x, output_y)
 
         if marker_settings is not None:
             self._add_marker_plotter(
