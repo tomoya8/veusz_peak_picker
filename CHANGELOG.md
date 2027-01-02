@@ -1,6 +1,6 @@
 # 更新履歴 / Changelog
 
-## Unreleased / 未リリース
+## 1.4.0
 
 - **日本語:** macOS 用インストーラーと Veusz への登録案内を追加しました。
   **English:** Added a macOS installer with Veusz registration instructions.

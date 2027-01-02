@@ -10,7 +10,7 @@ import numpy as np
 from veusz.plugins import field, toolsplugin
 
 
-__version__ = "1.3.0"
+__version__ = "1.4.0"
 
 
 _peak_picker_menu_lock_timer = None

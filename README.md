@@ -1,6 +1,6 @@
 # Veusz Peak Picker
 
-**バージョン / Version: 1.3.0**
+**バージョン / Version: 1.4.0**
 
 更新履歴 / Version history: [CHANGELOG.md](CHANGELOG.md)
 
