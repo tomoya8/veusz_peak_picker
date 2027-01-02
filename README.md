@@ -2,6 +2,8 @@
 
 **バージョン / Version: 1.3.0**
 
+更新履歴 / Version history: [CHANGELOG.md](CHANGELOG.md)
+
 ## 概要 / Overview
 
 Veusz Peak Picker は、グラフ上のクリック位置の近くにある極大値または極小値を検出する Veusz プラグインです。ピークを連続して選択し、X / Y 座標の追加・削除とマーカー表示ができます。
