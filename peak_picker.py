@@ -106,15 +106,12 @@ class PeakPicker(toolsplugin.ToolsPlugin):
     author = ""
     description_short = "Find the nearest local peak to a click"
     description_full = (
-        "Click near a peak to find the nearest local max or min.\n"
-        "The search radius limits where the plugin looks.\n"
-        "The trace is smoothed to reduce noise.\n"
-        "Peak coordinates are added to the output datasets.\n"
-        "Enter one output name; the plugin creates "
-        "peak_[name]_x and peak_[name]_y.\n"
-        "Leave the output name blank to create a new pair.\n"
-        "Selected datasets receive appended peaks.\n"
-        "Copyright\u00a0(C)\u00a02026\u00a0Tomoya\u00a0Konishi."
+        "Find the closest local maximum or minimum to the click within the "
+        "search radius.\n"
+        "Smoothing reduces noise.\n"
+        "Enter a required peak name using only letters, numbers, and "
+        "underscores.\n"
+        "Coordinates are appended to peak_[name]_x and peak_[name]_y."
     )
 
     def __init__(self):
@@ -277,18 +274,6 @@ class PeakPicker(toolsplugin.ToolsPlugin):
         return "%s_%d" % (base, suffix)
 
     @staticmethod
-    def _unused_output_pair(existing):
-        """Return unique peak X/Y names with axis suffixes preserved."""
-        number = 1
-        while True:
-            base = "peak" if number == 1 else "peak_%d" % number
-            output_x = base + "_x"
-            output_y = base + "_y"
-            if output_x not in existing and output_y not in existing:
-                return output_x, output_y
-            number += 1
-
-    @staticmethod
     def _unused_marker(graph):
         # Use Veusz's own marker list so the chosen value is valid in the
         # installed version. Skip "none" because it would hide peak points.
@@ -368,21 +353,6 @@ class PeakPicker(toolsplugin.ToolsPlugin):
         if dialog is None:
             return None
 
-        # Apply keeps the dialog open, but closing it must end the output pair's
-        # lifetime even if Veusz later reuses the same QDialog object.
-        if not getattr(dialog, "_peak_picker_cleanup_connected", False):
-            def clear_output_state(*_args, target=dialog):
-                try:
-                    delattr(target, "_peak_picker_output_state")
-                except AttributeError:
-                    pass
-                try:
-                    delattr(target, "_peak_picker_output_auto")
-                except AttributeError:
-                    pass
-
-            dialog.finished.connect(clear_output_state)
-            dialog._peak_picker_cleanup_connected = True
         return dialog
 
     @staticmethod
@@ -502,8 +472,8 @@ class PeakPicker(toolsplugin.ToolsPlugin):
             control.setValue(smooth_points)
 
     @staticmethod
-    def _resolve_output_pair(ifc, fields, plugin_dialog):
-        """Choose output dataset names and whether they were auto-created."""
+    def _resolve_output_pair(ifc, fields):
+        """Resolve the required peak name to its X/Y dataset names."""
         output_name = fields["output_name"]
         output_x, output_y, existing = (
             PeakPicker._validate_output_dataset_names(
@@ -511,41 +481,10 @@ class PeakPicker(toolsplugin.ToolsPlugin):
                 output_name,
             )
         )
-        output_x, output_y, auto_output = PeakPicker._resolve_dialog_output_pair(
-            ifc.document, plugin_dialog, existing, output_x, output_y
-        )
         has_existing_pair = PeakPicker._validate_resolved_output_pair(
             output_x, output_y, existing
         )
-        return output_x, output_y, auto_output, has_existing_pair
-
-    @staticmethod
-    def _resolve_dialog_output_pair(document, plugin_dialog, existing,
-                                    output_x, output_y):
-        """Reuse or allocate a pair for the current plugin dialog."""
-        auto_output = not output_x and not output_y
-        dialog_state = (
-            getattr(plugin_dialog, "_peak_picker_output_state", None)
-            if plugin_dialog is not None
-            else None
-        )
-        if auto_output:
-            if (
-                dialog_state is not None
-                and dialog_state[0] is document
-                and all(name in existing for name in dialog_state[1:])
-            ):
-                output_x, output_y = dialog_state[1:]
-            else:
-                output_x, output_y = PeakPicker._unused_output_pair(existing)
-        else:
-            auto_output = bool(
-                dialog_state is not None
-                and dialog_state[0] is document
-                and dialog_state[1:] == (output_x, output_y)
-                and getattr(plugin_dialog, "_peak_picker_output_auto", False)
-            )
-        return output_x, output_y, auto_output
+        return output_x, output_y, has_existing_pair
 
     @staticmethod
     def _validate_resolved_output_pair(output_x, output_y, existing):
@@ -562,14 +501,14 @@ class PeakPicker(toolsplugin.ToolsPlugin):
     @staticmethod
     def _validate_output_dataset_names(document, output_name):
         """Create output dataset names from one user-specified base name."""
-        existing = set(document.data)
         output_name = output_name.strip()
         if not output_name:
-            return "", "", existing
+            raise toolsplugin.ToolsPluginException("Enter a peak name.")
         if not all(char.isalnum() or char == "_" for char in output_name):
             raise toolsplugin.ToolsPluginException(
                 "Output name may contain only letters, numbers, and underscores."
             )
+        existing = set(document.data)
         output_base = "peak_" + output_name
         output_x = output_base + "_x"
         output_y = output_base + "_y"
@@ -668,10 +607,7 @@ class PeakPicker(toolsplugin.ToolsPlugin):
             raise toolsplugin.ToolsPluginException("Search radius must be zero or greater.")
 
         plugin_dialog = self._active_plugin_dialog()
-        output_pair = self._resolve_output_pair(ifc, fields, plugin_dialog)
-        if output_pair is None:
-            return
-        output_x, output_y, auto_output, has_existing_pair = output_pair
+        output_x, output_y, has_existing_pair = self._resolve_output_pair(ifc, fields)
 
         # GetClick is part of Veusz's embedded interface, not the
         # CommandInterface supplied to Tools plugins. Use the active GUI
@@ -785,25 +721,7 @@ class PeakPicker(toolsplugin.ToolsPlugin):
 
         ifc.SetData(output_x, peak_x)
         ifc.SetData(output_y, peak_y)
-        ifc.document._peak_picker_output_state = (
-            (output_x, output_y),
-            auto_output,
-        )
-        if plugin_dialog is not None and auto_output:
-            # Store state on the live Qt dialog: Veusz may construct a fresh
-            # ToolsPlugin instance for every Apply click.
-            plugin_dialog._peak_picker_output_state = (
-                ifc.document,
-                output_x,
-                output_y,
-            )
-            plugin_dialog._peak_picker_output_auto = True
-        elif plugin_dialog is not None:
-            for attr in ("_peak_picker_output_state", "_peak_picker_output_auto"):
-                try:
-                    delattr(plugin_dialog, attr)
-                except AttributeError:
-                    pass
+        ifc.document._peak_picker_output_state = (output_x, output_y)
 
         if marker_settings is not None:
             self._add_marker_plotter(
@@ -835,9 +753,9 @@ class UndoPeakPick(toolsplugin.ToolsPlugin):
     def apply(self, ifc, fields):
         output_state = getattr(ifc.document, "_peak_picker_output_state", None)
         if output_state is None:
-            (output_x, output_y), auto_output = ("peak_x", "peak_y"), False
+            output_x, output_y = "peak_x", "peak_y"
         else:
-            (output_x, output_y), auto_output = output_state
+            output_x, output_y = output_state
         datasets = set(ifc.GetDatasets())
         if output_x not in datasets or output_y not in datasets:
             raise toolsplugin.ToolsPluginException(
@@ -855,22 +773,8 @@ class UndoPeakPick(toolsplugin.ToolsPlugin):
 
         remaining_x = peak_x[:-1]
         remaining_y = peak_y[:-1]
-        if auto_output and remaining_x.size == 0:
-            for node in list(ifc.Root.WalkWidgets(widgettype="xy")):
-                if PeakPicker._uses_peak_output(node, output_x, output_y):
-                    node.Remove()
-
-            from veusz.document.operations import OperationDatasetDelete
-
-            ifc.document.applyOperation(OperationDatasetDelete(output_x))
-            ifc.document.applyOperation(OperationDatasetDelete(output_y))
-            try:
-                delattr(ifc.document, "_peak_picker_output_state")
-            except AttributeError:
-                pass
-        else:
-            ifc.SetData(output_x, remaining_x)
-            ifc.SetData(output_y, remaining_y)
+        ifc.SetData(output_x, remaining_x)
+        ifc.SetData(output_y, remaining_y)
 
 
 toolsplugin.toolspluginregistry.extend((PeakPicker, UndoPeakPick))
