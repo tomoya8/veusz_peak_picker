@@ -1,5 +1,10 @@
 # 更新履歴 / Changelog
 
+## Unreleased / 未リリース
+
+- **日本語:** macOS 用インストーラーと Veusz への登録案内を追加しました。
+  **English:** Added a macOS installer with Veusz registration instructions.
+
 ## 1.3.0
 
 - **日本語:** 1 回の Apply で複数のピークを連続して選択し、描画領域内のグラフ外をクリックして終了できるようにしました。

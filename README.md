@@ -70,6 +70,22 @@ Veusz's standard Undo reverts all additions and removals from one **Apply** toge
 
 ## インストールと動作確認 / Installation and verification
 
+### macOS インストーラー / macOS installer
+
+GitHub の **Code → Download ZIP**、またはインストーラーを含むリリースの **Source code (zip)** をダウンロードして展開します。`install-macos.command` と `peak_picker.py` / `peak_picker_ja.py` が同じフォルダーにある状態で、`install-macos.command` をダブルクリックします。言語を選ぶと `~/Library/Application Support/Veusz/plugins/` にファイルをコピーします。既存のファイルは確認後にのみ置き換えます。
+
+展開後に実行権限がない場合は、ターミナルでそのフォルダーに移動して `bash install-macos.command` を実行してください。macOS がダウンロードしたファイルの実行を制限する場合は、配布元を確認し、macOS の案内に従ってください。
+
+インストーラーは Veusz の設定を変更しません。表示されるパスを **Preferences → Plugins → Tools plugins** に登録してください。ファイル選択画面では **⌘ + Shift + G** でパスを入力できます。必要に応じて Veusz を再起動します。
+
+Download and extract the source from GitHub using **Code → Download ZIP**, or use **Source code (zip)** from a release that includes the installer. Double-click `install-macos.command`, keeping it in the same folder as `peak_picker.py` and `peak_picker_ja.py`. Choose a language to copy the plugin to `~/Library/Application Support/Veusz/plugins/`. An existing file is replaced only after confirmation.
+
+If the extracted installer is not executable, open Terminal in that folder and run `bash install-macos.command`. If macOS restricts a downloaded file, verify its source and follow the macOS prompts.
+
+The installer does not change Veusz settings. Register the displayed path under **Preferences → Plugins → Tools plugins**. In the file chooser, press **⌘ + Shift + G** to enter the path. Restart Veusz if needed.
+
+### 手動インストール / Manual installation
+
 ### 日本語
 
 1. `peak_picker.py` または日本語版の `peak_picker_ja.py` を、Veusz から参照できる場所に保存します。あとで移動しないフォルダーを使ってください。
