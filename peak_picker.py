@@ -10,7 +10,7 @@ import numpy as np
 from veusz.plugins import field, toolsplugin
 
 
-__version__ = "1.1.0"
+__version__ = "1.2.0"
 
 
 _peak_picker_menu_lock_timer = None
@@ -112,7 +112,7 @@ class PeakPicker(toolsplugin.ToolsPlugin):
         "Enter a required peak name using only letters, numbers, and "
         "underscores.\n"
         "Select an existing peak name to add coordinates to "
-        "peak_[name]_x and peak_[name]_y. "
+        "peak_[name]_x and peak_[name]_y.\n"
         "Pick the same registered peak again to remove it."
     )
 

@@ -10,7 +10,7 @@ import numpy as np
 from veusz.plugins import field, toolsplugin
 
 
-__version__ = "1.1.0"
+__version__ = "1.2.0"
 
 
 _peak_picker_menu_lock_timer = None
@@ -111,7 +111,7 @@ class PeakPicker(toolsplugin.ToolsPlugin):
         "ノイズを抑えるため、波形を平滑化します。\n"
         "ピーク名は必須です。英数字とアンダースコア\u00a0(_)\u00a0のみ使用できます。\n"
         "既存のピーク名を選ぶと、座標を\u00a0peak_[名前]_x\u00a0と"
-        "\u00a0peak_[名前]_y\u00a0に追加します。"
+        "\u00a0peak_[名前]_y\u00a0に追加します。\n"
         "登録済みの同じピークを再度指定すると削除します。"
     )
 
