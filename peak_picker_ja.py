@@ -34,16 +34,42 @@ class _FilteredDatasetField(field.Field):
         def update_items():
             current_text = combo.currentText()
             names = []
-            for name, dataset in doc.data.items():
-                is_peak_name = name.startswith("peak_")
-                if is_peak_name != self.show_peak_names:
-                    continue
-                try:
-                    values = np.asarray(dataset.data)
-                except (AttributeError, TypeError, ValueError):
-                    continue
-                if values.ndim == 1 and np.issubdtype(values.dtype, np.number):
-                    names.append(name)
+            if self.show_peak_names:
+                for dataset_name, dataset in doc.data.items():
+                    if (
+                        not dataset_name.startswith("peak_")
+                        or not dataset_name.endswith("_x")
+                    ):
+                        continue
+                    base_name = dataset_name[len("peak_"):-2]
+                    if not base_name:
+                        continue
+                    y_dataset_name = "peak_" + base_name + "_y"
+                    if y_dataset_name not in doc.data:
+                        continue
+                    try:
+                        x_values = np.asarray(dataset.data)
+                        y_values = np.asarray(doc.data[y_dataset_name].data)
+                    except (AttributeError, TypeError, ValueError):
+                        continue
+                    if (
+                        x_values.ndim == 1
+                        and y_values.ndim == 1
+                        and np.issubdtype(x_values.dtype, np.number)
+                        and np.issubdtype(y_values.dtype, np.number)
+                        and x_values.size == y_values.size
+                    ):
+                        names.append(base_name)
+            else:
+                for name, dataset in doc.data.items():
+                    if name.startswith("peak_"):
+                        continue
+                    try:
+                        values = np.asarray(dataset.data)
+                    except (AttributeError, TypeError, ValueError):
+                        continue
+                    if values.ndim == 1 and np.issubdtype(values.dtype, np.number):
+                        names.append(name)
             names.sort()
             combo.blockSignals(True)
             combo.clear()
@@ -85,8 +111,8 @@ class PeakPicker(toolsplugin.ToolsPlugin):
         "波形を平滑化し、ノイズによる候補を除外します。"
         "平滑化幅は手動で指定するか、自動計算できます。"
         "検出座標は出力データセットに追加されます。\n"
-        "出力データセット名は\u00a0peak_\u00a0で始まります（未入力でも自動付与）。\n"
-        "出力 X\u00a0/\u00a0Y を両方空欄にすると新規作成し、既存データセットを選ぶと追記します。\n"
+        "出力名を1つ指定すると peak_[名前]_x と peak_[名前]_y を使用します。\n"
+        "出力名を空欄にすると新しいデータセットの組を作成します。\n"
         "Copyright\u00a0(C)\u00a02026\u00a0Tomoya\u00a0Konishi."
     )
 
@@ -96,10 +122,7 @@ class PeakPicker(toolsplugin.ToolsPlugin):
             _FilteredDatasetField("x_dataset", "入力 X データセット", show_peak_names=False),
             _FilteredDatasetField("y_dataset", "入力 Y データセット", show_peak_names=False),
             _FilteredDatasetField(
-                "output_x", "出力Xデータセット (peak_[任意名]_x)", show_peak_names=True
-            ),
-            _FilteredDatasetField(
-                "output_y", "出力Yデータセット (peak_[任意名]_y)", show_peak_names=True
+                "output_name", "出力データセット名 (NAME)", show_peak_names=True
             ),
             field.FieldFloat(
                 "marker_offset_percent",
@@ -313,8 +336,8 @@ class PeakPicker(toolsplugin.ToolsPlugin):
         x_label = clean_name(output_x)
         y_label = clean_name(output_y)
         if x_label and x_label == y_label:
-            return x_label
-        return y_label or x_label
+            return x_label.replace("_", " ")
+        return (y_label or x_label).replace("_", " ")
 
     @staticmethod
     def _active_plugin_dialog():
@@ -480,13 +503,11 @@ class PeakPicker(toolsplugin.ToolsPlugin):
     @staticmethod
     def _resolve_output_pair(ifc, fields, plugin_dialog):
         """出力データセット名と自動作成の有無を決める。"""
-        requested_x = fields["output_x"].strip()
-        requested_y = fields["output_y"].strip()
+        output_name = fields["output_name"].strip()
         output_x, output_y, existing = (
             PeakPicker._validate_output_dataset_names(
                 ifc.document,
-                fields["output_x"],
-                fields["output_y"],
+                output_name,
             )
         )
         output_x, output_y, auto_output = PeakPicker._resolve_dialog_output_pair(
@@ -497,18 +518,6 @@ class PeakPicker(toolsplugin.ToolsPlugin):
         )
         if has_existing_pair is None:
             return None
-        if (output_x, output_y) != (requested_x, requested_y):
-            if not PeakPicker._confirm_output_pair(
-                plugin_dialog, output_x, output_y
-            ):
-                return None
-            if auto_output and plugin_dialog is not None:
-                plugin_dialog._peak_picker_output_state = (
-                    ifc.document,
-                    output_x,
-                    output_y,
-                )
-                plugin_dialog._peak_picker_output_auto = True
         return output_x, output_y, auto_output, has_existing_pair
 
     @staticmethod
@@ -558,66 +567,27 @@ class PeakPicker(toolsplugin.ToolsPlugin):
         has_peak_y = output_y in existing
         if has_peak_x != has_peak_y:
             raise toolsplugin.ToolsPluginException(
-                "出力データセットの片方だけが存在します。新しい名前の組を使うか、"
-                "既存の X / Y データセットを両方指定してください。"
+                "出力データセットの片方だけが存在します。不足するデータセットを"
+                "追加するか、別の出力名を指定してください。"
             )
         return has_peak_x
 
     @staticmethod
-    def _validate_output_dataset_names(document, output_x, output_y):
-        """出力データセット名を正規化して組を検証する。"""
+    def _validate_output_dataset_names(document, output_name):
+        """指定された1つの名前から出力データセット名を作成する。"""
         existing = set(document.data)
-        output_x = output_x.strip()
-        output_y = output_y.strip()
-        if not output_x and not output_y:
-            return output_x, output_y, existing
-
-        def normalize(name, axis_suffix):
-            if not name.startswith("peak_"):
-                name = "peak_" + name
-            if name.endswith(("_x", "_y")):
-                name = name[:-2]
-            return name + axis_suffix
-
-        if output_x:
-            output_x = normalize(output_x, "_x")
-        if output_y:
-            output_y = normalize(output_y, "_y")
-        if not output_x:
-            output_x = output_y[:-2] + "_x"
-        if not output_y:
-            output_y = output_x[:-2] + "_y"
+        output_name = output_name.strip()
+        if not output_name:
+            return "", "", existing
+        if not all(char.isalnum() or char == "_" for char in output_name):
+            raise toolsplugin.ToolsPluginException(
+                "出力名に使える文字は英数字とアンダースコア (_) のみです。"
+            )
+        output_base = "peak_" + output_name
+        output_x = output_base + "_x"
+        output_y = output_base + "_y"
 
         return output_x, output_y, existing
-
-    @staticmethod
-    def _confirm_output_pair(plugin_dialog, output_x, output_y):
-        """補正後の出力名に変更する前に確認する。"""
-        from veusz import qtall as qt
-
-        button_enum = getattr(
-            qt.QMessageBox, "StandardButton", qt.QMessageBox
-        )
-        yes_button = button_enum.Yes
-        no_button = button_enum.No
-        answer = qt.QMessageBox.question(
-            plugin_dialog,
-            "出力データセット名の確認",
-            "次の出力X / Yデータセット名を使用しますか？\nX: %s\nY: %s"
-            % (output_x, output_y),
-            yes_button | no_button,
-            no_button,
-        )
-        if answer != yes_button:
-            return False
-        if plugin_dialog is not None:
-            for combo in plugin_dialog.findChildren(qt.QComboBox):
-                field_name = getattr(combo, "_peak_picker_field_name", None)
-                if field_name == "output_x":
-                    combo.setEditText(output_x)
-                elif field_name == "output_y":
-                    combo.setEditText(output_y)
-        return True
 
     @staticmethod
     def _append_output_point(ifc, output_x, output_y, has_existing_pair,
