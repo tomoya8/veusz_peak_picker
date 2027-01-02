@@ -84,6 +84,16 @@ If the extracted installer is not executable, open Terminal in that folder and r
 
 The installer does not change Veusz settings. Register the displayed path under **Preferences → Plugins → Tools plugins**. In the file chooser, press **⌘ + Shift + G** to enter the path. Restart Veusz if needed.
 
+### Windows インストーラー / Windows installer
+
+GitHub の **Code → Download ZIP**、またはインストーラーを含むリリースの **Source code (zip)** をダウンロードして展開します。`install-windows.ps1` と `peak_picker.py` / `peak_picker_ja.py` を同じフォルダーに置き、`install-windows.ps1` を右クリックして **PowerShell で実行** を選びます。言語を選ぶと `%APPDATA%\Veusz\plugins\` にファイルをコピーします。既存のファイルは確認後にのみ置き換えます。
+
+インストーラーは Veusz の設定を変更しません。表示されるパスを **Preferences → Plugins → Tools plugins** に登録し、必要に応じて Veusz を再起動してください。スクリプトが Windows の実行ポリシーや組織の設定によってブロックされる場合は、その設定に従うか、下記の手動インストールを利用してください。
+
+Download and extract the source from GitHub using **Code → Download ZIP**, or use **Source code (zip)** from a release that includes the installer. Keep `install-windows.ps1` in the same folder as `peak_picker.py` and `peak_picker_ja.py`, then right-click it and select **Run with PowerShell**. Choose a language to copy the plugin to `%APPDATA%\Veusz\plugins\`. An existing file is replaced only after confirmation.
+
+The installer does not change Veusz settings. Register the displayed path under **Preferences → Plugins → Tools plugins**, then restart Veusz if needed. If the script is blocked by the Windows execution policy or your organization's settings, follow those settings or use the manual installation below.
+
 ### 手動インストール / Manual installation
 
 ### 日本語

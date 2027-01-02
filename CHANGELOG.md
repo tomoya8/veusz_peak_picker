@@ -4,6 +4,8 @@
 
 - **日本語:** macOS 用インストーラーと Veusz への登録案内を追加しました。
   **English:** Added a macOS installer with Veusz registration instructions.
+- **日本語:** Windows 用 PowerShell インストーラーと Veusz への登録案内を追加しました。
+  **English:** Added a Windows PowerShell installer with Veusz registration instructions.
 
 ## 1.3.0
 
