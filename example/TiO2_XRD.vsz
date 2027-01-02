@@ -1,8 +1,8 @@
 # Veusz saved document (version 4.2.1)
-# Saved at 2027-01-02T04:29:21.838599
+# Saved at 2027-01-02T04:40:08.334866
 
 SetCompatLevel(1)
-AddImportPath('/Users/kon/PycharmProjects/veusz_peak_picker/test')
+AddImportPath('/Users/kon/PycharmProjects/veusz_peak_picker/example')
 ImportString('angle(numeric)','''
 1.004840e+01
 1.006510e+01
@@ -8626,6 +8626,13 @@ Set('xPos', [0.265])
 Set('yPos', [0.645])
 Set('Text/font', 'Arial')
 To('..')
+Add('label', name='label3', autoadd=False)
+To('label3')
+Set('label', 'Choose Tools → Analysis → Peak picker.')
+Set('xPos', [0.266])
+Set('yPos', [0.56])
+Set('Text/font', 'Arial')
+To('..')
 Add('xy', name='xy1', autoadd=False)
 To('xy1')
 Set('thinfactor', 1)
@@ -8644,13 +8651,6 @@ Set('vertPosn', 'top')
 Set('horzManual', 0.0)
 Set('vertManual', 0.0)
 Set('marginSize', 0.5)
-To('..')
-Add('label', name='label3', autoadd=False)
-To('label3')
-Set('label', 'Call the plugin from [Tools] -> [Analysis].')
-Set('xPos', [0.266])
-Set('yPos', [0.56])
-Set('Text/font', 'Arial')
 To('..')
 To('..')
 To('..')
