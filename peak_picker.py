@@ -504,7 +504,7 @@ class PeakPicker(toolsplugin.ToolsPlugin):
     @staticmethod
     def _resolve_output_pair(ifc, fields, plugin_dialog):
         """Choose output dataset names and whether they were auto-created."""
-        output_name = fields["output_name"].strip()
+        output_name = fields["output_name"]
         output_x, output_y, existing = (
             PeakPicker._validate_output_dataset_names(
                 ifc.document,
@@ -515,10 +515,8 @@ class PeakPicker(toolsplugin.ToolsPlugin):
             ifc.document, plugin_dialog, existing, output_x, output_y
         )
         has_existing_pair = PeakPicker._validate_resolved_output_pair(
-            plugin_dialog, output_x, output_y, existing
+            output_x, output_y, existing
         )
-        if has_existing_pair is None:
-            return None
         return output_x, output_y, auto_output, has_existing_pair
 
     @staticmethod
@@ -550,19 +548,8 @@ class PeakPicker(toolsplugin.ToolsPlugin):
         return output_x, output_y, auto_output
 
     @staticmethod
-    def _validate_resolved_output_pair(plugin_dialog, output_x, output_y,
-                                       existing):
-        """Check matching X/Y stems and existing dataset pairs."""
-        if output_x[:-2] != output_y[:-2]:
-            from veusz import qtall as qt
-
-            qt.QMessageBox.critical(
-                plugin_dialog,
-                "Invalid output dataset names",
-                "Output X and Y dataset names must have the same base before "
-                "_x and _y.\nX: %s\nY: %s" % (output_x, output_y),
-            )
-            return None
+    def _validate_resolved_output_pair(output_x, output_y, existing):
+        """Check whether both output datasets already exist."""
         has_peak_x = output_x in existing
         has_peak_y = output_y in existing
         if has_peak_x != has_peak_y:
