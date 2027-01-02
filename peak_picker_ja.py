@@ -10,7 +10,7 @@ import numpy as np
 from veusz.plugins import field, toolsplugin
 
 
-__version__ = "1.2.0"
+__version__ = "1.3.0"
 
 
 _peak_picker_menu_lock_timer = None
@@ -106,17 +106,14 @@ class PeakPicker(toolsplugin.ToolsPlugin):
     author = ""
     description_short = "クリック付近のピークを検出します"
     description_full = (
-        "検索半径内で、クリック位置に最も近い極大値または極小値を"
-        "検出します。\n"
-        "ノイズを抑えるため、波形を平滑化します。\n"
-        "新規または既存のピーク名を指定してください。ピーク名は必須で、"
-        "英数字とアンダースコア\u00a0(_)\u00a0のみ使用できます。\n"
-        "ピーク名は\u00a0peak_[ピーク名]_x\u00a0と"
-        "\u00a0peak_[ピーク名]_y\u00a0データセットに対応します。"
-        "既存のピーク名を指定すると、これらに座標を追加します。\n"
-        "登録済みの同じピークを再度指定すると削除します。\n"
-        "Apply\u00a0後にピークを続けてクリックできます。終了するには"
-        "描画領域内のグラフ外をクリックしてください。"
+        "波形を平滑化し、検索半径内で最も近い極大値または極小値を検出します。\n"
+        "ピーク名：新規または既存の名前を指定します"
+        "（必須。英数字とアンダースコア\u00a0(_)\u00a0のみ）。\n"
+        "出力：peak_[ピーク名]_x\u00a0と\u00a0peak_[ピーク名]_y。"
+        "既存の名前には座標を追加します。\n"
+        "Apply\u00a0後、ピークを続けてクリックできます。"
+        "登録済みのピークを再度指定すると削除します。\n"
+        "終了するには、描画領域内のグラフ外をクリックします。"
     )
 
     def __init__(self):
@@ -486,10 +483,8 @@ class PeakPicker(toolsplugin.ToolsPlugin):
                 output_name,
             )
         )
-        has_existing_pair = PeakPicker._validate_resolved_output_pair(
-            output_x, output_y, existing
-        )
-        return output_x, output_y, has_existing_pair
+        PeakPicker._validate_resolved_output_pair(output_x, output_y, existing)
+        return output_x, output_y
 
     @staticmethod
     def _validate_resolved_output_pair(output_x, output_y, existing):
@@ -623,7 +618,7 @@ class PeakPicker(toolsplugin.ToolsPlugin):
             raise toolsplugin.ToolsPluginException("検索半径は 0 以上にしてください。")
 
         plugin_dialog = self._active_plugin_dialog()
-        output_x, output_y, _ = self._resolve_output_pair(
+        output_x, output_y = self._resolve_output_pair(
             ifc, fields
         )
 

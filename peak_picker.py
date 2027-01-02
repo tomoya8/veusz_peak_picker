@@ -10,7 +10,7 @@ import numpy as np
 from veusz.plugins import field, toolsplugin
 
 
-__version__ = "1.2.0"
+__version__ = "1.3.0"
 
 
 _peak_picker_menu_lock_timer = None
@@ -106,16 +106,15 @@ class PeakPicker(toolsplugin.ToolsPlugin):
     author = ""
     description_short = "Find the nearest local peak to a click"
     description_full = (
-        "Find the closest local maximum or minimum to the click within the "
-        "search radius.\n"
-        "Smoothing reduces noise.\n"
-        "Enter a new or existing peak name using only letters, numbers, "
-        "and underscores. A peak name is required.\n"
-        "The name corresponds to peak_[name]_x and peak_[name]_y. "
-        "Selecting an existing name adds coordinates to those datasets.\n"
-        "Pick the same registered peak again to remove it.\n"
-        "After Apply, click peaks repeatedly; click outside the graph "
-        "in the plot area to finish."
+        "Find the nearest maximum or minimum within the search radius "
+        "after smoothing the data.\n"
+        "Peak name: Enter a new or existing name (required; letters, "
+        "numbers, and underscores only).\n"
+        "Output: peak_[name]_x and peak_[name]_y. New coordinates are "
+        "added to an existing pair.\n"
+        "After Apply, click peaks repeatedly. Pick a registered peak "
+        "again to remove it.\n"
+        "To finish, click outside the graph within the plot area."
     )
 
     def __init__(self):
@@ -485,10 +484,8 @@ class PeakPicker(toolsplugin.ToolsPlugin):
                 output_name,
             )
         )
-        has_existing_pair = PeakPicker._validate_resolved_output_pair(
-            output_x, output_y, existing
-        )
-        return output_x, output_y, has_existing_pair
+        PeakPicker._validate_resolved_output_pair(output_x, output_y, existing)
+        return output_x, output_y
 
     @staticmethod
     def _validate_resolved_output_pair(output_x, output_y, existing):
@@ -622,7 +619,7 @@ class PeakPicker(toolsplugin.ToolsPlugin):
             raise toolsplugin.ToolsPluginException("Search radius must be zero or greater.")
 
         plugin_dialog = self._active_plugin_dialog()
-        output_x, output_y, _ = self._resolve_output_pair(ifc, fields)
+        output_x, output_y = self._resolve_output_pair(ifc, fields)
 
         # GetClick is part of Veusz's embedded interface, not the
         # CommandInterface supplied to Tools plugins. Use the active GUI
