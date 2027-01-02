@@ -123,7 +123,7 @@ class PeakPicker(toolsplugin.ToolsPlugin):
             _FilteredDatasetField("x_dataset", "X dataset", show_peak_names=False),
             _FilteredDatasetField("y_dataset", "Y dataset", show_peak_names=False),
             _FilteredDatasetField(
-                "output_name", "Output dataset name (NAME)", show_peak_names=True
+                "output_name", "Peak name", show_peak_names=True
             ),
             field.FieldFloat(
                 "marker_offset_percent",

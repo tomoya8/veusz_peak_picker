@@ -111,7 +111,7 @@ class PeakPicker(toolsplugin.ToolsPlugin):
         "波形を平滑化し、ノイズによる候補を除外します。"
         "平滑化幅は手動で指定するか、自動計算できます。"
         "検出座標は出力データセットに追加されます。\n"
-        "出力名を1つ指定すると peak_[名前]_x と peak_[名前]_y を使用します。\n"
+        "出力名を1つ指定すると\u00a0peak_[名前]_x\u00a0と\u00a0peak_[名前]_y\u00a0を使用します。\n"
         "出力名を空欄にすると新しいデータセットの組を作成します。\n"
         "Copyright\u00a0(C)\u00a02026\u00a0Tomoya\u00a0Konishi."
     )
@@ -122,7 +122,7 @@ class PeakPicker(toolsplugin.ToolsPlugin):
             _FilteredDatasetField("x_dataset", "入力 X データセット", show_peak_names=False),
             _FilteredDatasetField("y_dataset", "入力 Y データセット", show_peak_names=False),
             _FilteredDatasetField(
-                "output_name", "出力データセット名 (NAME)", show_peak_names=True
+                "output_name", "ピーク名", show_peak_names=True
             ),
             field.FieldFloat(
                 "marker_offset_percent",
