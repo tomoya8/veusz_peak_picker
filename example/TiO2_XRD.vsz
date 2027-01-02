@@ -1,5 +1,5 @@
 # Veusz saved document (version 4.2.1)
-# Saved at 2026-12-30T21:04:28.398516
+# Saved at 2027-01-02T04:29:21.838599
 
 SetCompatLevel(1)
 AddImportPath('/Users/kon/PycharmProjects/veusz_peak_picker/test')
@@ -4229,7 +4229,7 @@ ImportString('angle(numeric)','''
 8.059800e+01
 8.061470e+01
 ''')
-ImportString('int(numeric)','''
+ImportString('intensity(numeric)','''
 7.450000e+02
 7.750000e+02
 8.010000e+02
@@ -8455,7 +8455,7 @@ ImportString('int(numeric)','''
 6.000000e+01
 5.200000e+01
 ''')
-ImportString('peak_Anatase_x(numeric)','''
+ImportString('peak_example1_x(numeric)','''
 2.540480e+01
 3.705170e+01
 3.788720e+01
@@ -8464,7 +8464,7 @@ ImportString('peak_Anatase_x(numeric)','''
 5.397890e+01
 5.518210e+01
 ''')
-ImportString('peak_Anatase_y(numeric)','''
+ImportString('peak_example1_y(numeric)','''
 8.900000e+03
 6.080000e+02
 1.705000e+03
@@ -8473,7 +8473,7 @@ ImportString('peak_Anatase_y(numeric)','''
 1.375000e+03
 1.393000e+03
 ''')
-ImportString('peak_Rutile_x(numeric)','''
+ImportString('peak_example2_x(numeric)','''
 2.754370e+01
 3.619950e+01
 3.929090e+01
@@ -8482,7 +8482,7 @@ ImportString('peak_Rutile_x(numeric)','''
 5.671940e+01
 4.415350e+01
 ''')
-ImportString('peak_Rutile_y(numeric)','''
+ImportString('peak_example2_y(numeric)','''
 4.077000e+03
 1.698000e+03
 3.680000e+02
@@ -8540,7 +8540,7 @@ Add('xy', name='xy1', autoadd=False)
 To('xy1')
 Set('thinfactor', 1)
 Set('xData', 'angle')
-Set('yData', 'int')
+Set('yData', 'intensity')
 Set('hide', False)
 Set('PlotLine/hide', False)
 Set('MarkerLine/hide', True)
@@ -8559,8 +8559,8 @@ Add('xy', name='xy_peak_Anatase_y', autoadd=False)
 To('xy_peak_Anatase_y')
 Set('marker', 'diamond')
 Set('markerSize', '5pt')
-Set('xData', 'peak_Anatase_x')
-Set('yData', 'peak_Anatase_y+500')
+Set('xData', 'peak_example1_x')
+Set('yData', 'peak_example1_y+500')
 Set('key', 'Anatase')
 Set('xAxis', 'x')
 Set('yAxis', 'y')
@@ -8571,8 +8571,8 @@ Add('xy', name='xy_peak_Rutile_y', autoadd=False)
 To('xy_peak_Rutile_y')
 Set('marker', 'square')
 Set('markerSize', '5pt')
-Set('xData', 'peak_Rutile_x')
-Set('yData', 'peak_Rutile_y+500')
+Set('xData', 'peak_example2_x')
+Set('yData', 'peak_example2_y+500')
 Set('key', 'Rutile')
 Set('xAxis', 'x')
 Set('yAxis', 'y')
@@ -8612,11 +8612,25 @@ Set('TickLabels/font', 'Arial')
 Set('TickLabels/size', '16pt')
 Set('TickLabels/hide', True)
 To('..')
+Add('label', name='label1', autoadd=False)
+To('label1')
+Set('label', 'Try to add markers within this graph')
+Set('xPos', [0.263])
+Set('yPos', [0.727])
+Set('Text/font', 'Arial')
+To('..')
+Add('label', name='label2', autoadd=False)
+To('label2')
+Set('label', 'using new peak names; Anatase and Rutile')
+Set('xPos', [0.265])
+Set('yPos', [0.645])
+Set('Text/font', 'Arial')
+To('..')
 Add('xy', name='xy1', autoadd=False)
 To('xy1')
 Set('thinfactor', 1)
 Set('xData', 'angle')
-Set('yData', 'int')
+Set('yData', 'intensity')
 Set('hide', False)
 Set('PlotLine/hide', False)
 Set('MarkerLine/hide', True)
@@ -8630,6 +8644,13 @@ Set('vertPosn', 'top')
 Set('horzManual', 0.0)
 Set('vertManual', 0.0)
 Set('marginSize', 0.5)
+To('..')
+Add('label', name='label3', autoadd=False)
+To('label3')
+Set('label', 'Call the plugin from [Tools] -> [Analysis].')
+Set('xPos', [0.266])
+Set('yPos', [0.56])
+Set('Text/font', 'Arial')
 To('..')
 To('..')
 To('..')
